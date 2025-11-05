@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        :root {
+            /* Color System */
+            --foreground-primary: #141413;
+            --foreground-secondary: #30302e;
+            --foreground-tertiary: #5e5d59;
+            --background-primary: #faf9f5;
+            --background-secondary: #f5f4ed;
+            --background-tertiary: #f0eee6;
+            --border-primary: #b0aea5;
+            --border-secondary: #d1cfc5;
+            --border-tertiary: #e8e6dc;
+            --clay-interactive: #c96442;
+            --clay: #d97757;
+            --button-bg: #e8e6dc;
+            --white: white;
+
+            /* Typography */
+            --font-primary: Arial, sans-serif;
+            --font-serif: Georgia, serif;
+
+            /* Spacing */
+            --space-xs: 8px;
+            --space-sm: 12px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+
+            /* Border Radius */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--foreground-primary);
+            background-color: var(--background-primary);
+            padding: var(--space-xl);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.75rem;
+            font-weight: 600;
+            line-height: 1.2;
+            margin-bottom: var(--space-xl);
+            color: var(--foreground-primary);
+        }
+
+        .todo-input-container {
+            display: flex;
+            gap: var(--space-sm);
+            margin-bottom: var(--space-lg);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: var(--space-sm);
+            font-size: 0.9375rem;
+            font-family: var(--font-primary);
+            color: var(--foreground-primary);
+            background-color: var(--white);
+            border: 1px solid var(--border-secondary);
+            border-radius: var(--radius-sm);
+            outline: none;
+            transition: border-color 0.2s ease-in-out;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--clay-interactive);
+        }
+
+        button {
+            padding: var(--space-xs) var(--space-md);
+            font-size: 1rem;
+            font-weight: 500;
+            font-family: var(--font-primary);
+            color: var(--foreground-primary);
+            background-color: var(--button-bg);
+            border: 1px solid var(--border-secondary);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+        }
+
+        button:hover {
+            background-color: var(--white);
+        }
+
+        button.primary {
+            background-color: var(--foreground-primary);
+            color: var(--white);
+            border-color: var(--foreground-secondary);
+        }
+
+        button.primary:hover {
+            background-color: var(--foreground-secondary);
+        }
+
+        .todo-list {
+            list-style: none;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-md);
+            margin-bottom: var(--space-xs);
+            background-color: var(--white);
+            border: 1px solid var(--border-tertiary);
+            border-radius: var(--radius-md);
+            transition: background-color 0.2s ease-in-out;
+        }
+
+        .todo-item:hover {
+            background-color: var(--background-secondary);
+        }
+
+        .todo-item.completed {
+            opacity: 0.6;
+        }
+
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+            color: var(--foreground-tertiary);
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--clay-interactive);
+        }
+
+        .todo-text {
+            flex: 1;
+            font-size: 1rem;
+            color: var(--foreground-primary);
+        }
+
+        .delete-btn {
+            padding: 4px var(--space-sm);
+            font-size: 0.9375rem;
+            background-color: transparent;
+            border: 1px solid var(--border-secondary);
+            color: var(--foreground-tertiary);
+        }
+
+        .delete-btn:hover {
+            background-color: var(--background-tertiary);
+            color: var(--foreground-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-xl);
+            color: var(--foreground-tertiary);
+            font-size: 0.9375rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Todo</h1>
+
+        <div class="todo-input-container">
+            <input
+                type="text"
+                id="todoInput"
+                placeholder="Add a new task..."
+                aria-label="New todo input"
+            >
+            <button class="primary" id="addBtn" aria-label="Add todo">Add</button>
+        </div>
+
+        <ul class="todo-list" id="todoList" role="list">
+            <li class="empty-state">No tasks yet. Add one to get started.</li>
+        </ul>
+    </div>
+
+    <script>
+        const todoInput = document.getElementById('todoInput');
+        const addBtn = document.getElementById('addBtn');
+        const todoList = document.getElementById('todoList');
+
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+        function saveTodos() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        function renderTodos() {
+            todoList.innerHTML = '';
+
+            if (todos.length === 0) {
+                todoList.innerHTML = '<li class="empty-state">No tasks yet. Add one to get started.</li>';
+                return;
+            }
+
+            todos.forEach((todo, index) => {
+                const li = document.createElement('li');
+                li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                li.innerHTML = `
+                    <input
+                        type="checkbox"
+                        ${todo.completed ? 'checked' : ''}
+                        onchange="toggleTodo(${index})"
+                        aria-label="Mark as ${todo.completed ? 'incomplete' : 'complete'}"
+                    >
+                    <span class="todo-text">${escapeHtml(todo.text)}</span>
+                    <button class="delete-btn" onclick="deleteTodo(${index})" aria-label="Delete todo">Delete</button>
+                `;
+                todoList.appendChild(li);
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addTodo() {
+            const text = todoInput.value.trim();
+            if (text === '') return;
+
+            todos.push({
+                text: text,
+                completed: false
+            });
+
+            todoInput.value = '';
+            saveTodos();
+            renderTodos();
+        }
+
+        function toggleTodo(index) {
+            todos[index].completed = !todos[index].completed;
+            saveTodos();
+            renderTodos();
+        }
+
+        function deleteTodo(index) {
+            todos.splice(index, 1);
+            saveTodos();
+            renderTodos();
+        }
+
+        addBtn.addEventListener('click', addTodo);
+        todoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        });
+
+        // Initialize
+        renderTodos();
+    </script>
+</body>
+</html>
