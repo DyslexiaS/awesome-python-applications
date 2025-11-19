@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI基建投資風險監控儀表板</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .update-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 40px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            flex-wrap: wrap;
+        }
+
+        .update-time {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 30px 40px;
+            background: #f8f9fa;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+
+        .card-title {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card-change {
+            font-size: 0.9em;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            color: #1e3c72;
+            border-left: 5px solid #667eea;
+            padding-left: 15px;
+        }
+
+        .risk-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .risk-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .risk-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .risk-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .risk-table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .risk-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: inline-block;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .risk-green {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .risk-yellow {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .risk-red {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .category-header {
+            background: #e9ecef;
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .alert-section {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            color: #856404;
+        }
+
+        .alert-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .alert-list li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .alert-list li:before {
+            content: "⚠️";
+            position: absolute;
+            left: 0;
+        }
+
+        .sources {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+
+        .sources h3 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+
+        .sources ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .sources li {
+            padding: 5px 0;
+            color: #666;
+        }
+
+        .chart-container {
+            margin: 30px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .trend-indicator {
+            display: inline-block;
+            margin-left: 8px;
+            font-weight: bold;
+        }
+
+        .trend-up {
+            color: #28a745;
+        }
+
+        .trend-down {
+            color: #dc3545;
+        }
+
+        .data-source-link {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.85em;
+        }
+
+        .data-source-link:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .risk-table {
+                font-size: 0.85em;
+            }
+
+            .risk-table th, .risk-table td {
+                padding: 8px;
+            }
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer {
+            background: #2c3e50;
+            color: white;
+            padding: 20px 40px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .notes {
+            background: #e7f3ff;
+            border-left: 5px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 AI基建投資風險監控儀表板</h1>
+            <p>Daily AI Infrastructure Investment Risk Monitor</p>
+        </div>
+
+        <div class="update-info">
+            <div class="update-time">
+                <strong>最後更新：</strong> <span id="update-time">2025年11月19日</span>
+            </div>
+            <button class="refresh-btn" onclick="updateTimestamp()">🔄 刷新數據</button>
+        </div>
+
+        <div class="summary-cards">
+            <div class="card">
+                <div class="card-title">整體風險等級</div>
+                <div class="card-value" style="color: #ffc107;">🟡 中等偏高</div>
+                <div class="card-change" style="background: #fff3cd; color: #856404;">需密切關注</div>
+            </div>
+            <div class="card">
+                <div class="card-title">紅旗訊號數量</div>
+                <div class="card-value" style="color: #dc3545;">5</div>
+                <div class="card-change" style="background: #f8d7da; color: #721c24;">↑ 電力供應危機</div>
+            </div>
+            <div class="card">
+                <div class="card-title">科技巨頭Capex</div>
+                <div class="card-value" style="color: #28a745;">$380B+</div>
+                <div class="card-change" style="background: #d4edda; color: #155724;">✓ 持續增長</div>
+            </div>
+            <div class="card">
+                <div class="card-title">OpenAI ARR</div>
+                <div class="card-value" style="color: #28a745;">$120億</div>
+                <div class="card-change" style="background: #d4edda; color: #155724;">↑ 6個月+100%</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="alert-section">
+                <div class="alert-title">🚨 關鍵紅旗訊號</div>
+                <ul class="alert-list">
+                    <li><strong>電力供應危機：</strong>Morgan Stanley預測2028年將出現45GW電力短缺，數據中心周邊電價暴漲最高267%</li>
+                    <li><strong>Nvidia GB200延遲：</strong>2025年出貨量預測下修超過50%，從50,000-80,000機架降至25,000-35,000機架</li>
+                    <li><strong>GPU價格下行：</strong>H100租賃費率持續下降，二級市場供應增加</li>
+                    <li><strong>Neocloud高波動：</strong>CoreWeave和Nebius股價從高點回落30-40%</li>
+                    <li><strong>OpenAI戰略轉變：</strong>結束與Microsoft獨家協議，轉向多雲策略</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">📊 詳細風險指標監控</h2>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="risk-badge risk-green">🟢 綠色</span>
+                        <span>低風險/正面訊號</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="risk-badge risk-yellow">🟡 黃色</span>
+                        <span>中等風險/需關注</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="risk-badge risk-red">🔴 紅色</span>
+                        <span>高風險/警示</span>
+                    </div>
+                </div>
+
+                <table class="risk-table">
+                    <thead>
+                        <tr>
+                            <th>監控項目</th>
+                            <th>最新數值</th>
+                            <th>變化幅度</th>
+                            <th>風險等級</th>
+                            <th>數據日期</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="category-header">
+                            <td colspan="5">1️⃣ Neocloud公司表現</td>
+                        </tr>
+                        <tr>
+                            <td>CoreWeave (CRWV)</td>
+                            <td>$77.00</td>
+                            <td>IPO後+93% <span class="trend-indicator trend-down">↓ 從高點回落</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+                        <tr>
+                            <td>Nebius (NBIS)</td>
+                            <td>$93.21</td>
+                            <td>YTD +347% <span class="trend-indicator trend-down">↓ 從$141回落34%</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2025-11-18</td>
+                        </tr>
+                        <tr>
+                            <td>Lambda Labs</td>
+                            <td>完成$1.5B融資</td>
+                            <td>估值未披露 <span class="trend-indicator trend-up">↑ 獲Microsoft大單</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-11-18</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">2️⃣ 私募信貸市場</td>
+                        </tr>
+                        <tr>
+                            <td>Beignet Investor (Meta數據中心)</td>
+                            <td>6.581% 殖利率 (2049到期)</td>
+                            <td>$27B融資 <span class="trend-indicator trend-up">✓ S&P評級</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+                        <tr>
+                            <td>私募信貸總規模(科技)</td>
+                            <td>$450B</td>
+                            <td>YoY +$100B <span class="trend-indicator trend-up">↑ +29%</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2025</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">3️⃣ 大模型廠商營收訊號</td>
+                        </tr>
+                        <tr>
+                            <td>OpenAI ARR</td>
+                            <td>$120億</td>
+                            <td>6個月 +100% <span class="trend-indicator trend-up">↑ 爆炸性成長</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-07</td>
+                        </tr>
+                        <tr>
+                            <td>Anthropic ARR</td>
+                            <td>$70億 (目標$90億)</td>
+                            <td>7個月 +500% <span class="trend-indicator trend-up">↑ 快速追趕</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+                        <tr>
+                            <td>xAI ARR</td>
+                            <td>~$1億</td>
+                            <td>起步階段 <span class="trend-indicator">→ 規模較小</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2024-Q4</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">4️⃣ GPU市場動態</td>
+                        </tr>
+                        <tr>
+                            <td>H100 租賃費率</td>
+                            <td>$1.87-7.00/小時</td>
+                            <td><span class="trend-indicator trend-down">↓ 持續下降</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+                        <tr>
+                            <td>H100 現貨價格</td>
+                            <td>$22,000-35,000</td>
+                            <td><span class="trend-indicator trend-down">↓ 二級市場供應增加</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+                        <tr>
+                            <td>B200 租賃費率</td>
+                            <td>$3.00-6.25/小時</td>
+                            <td><span class="trend-indicator">→ 新品上市</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">5️⃣ 長約異常事件</td>
+                        </tr>
+                        <tr>
+                            <td>Meta-Google 雲端合約</td>
+                            <td>$100億 / 6年</td>
+                            <td><span class="trend-indicator trend-up">✓ 新簽大型合約</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-08</td>
+                        </tr>
+                        <tr>
+                            <td>OpenAI 多雲策略</td>
+                            <td>結束Microsoft獨家</td>
+                            <td><span class="trend-indicator">⚠️ 戰略調整</span></td>
+                            <td><span class="risk-badge risk-yellow">🟡 黃色</span></td>
+                            <td>2025-01</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">6️⃣ 私募基金動態</td>
+                        </tr>
+                        <tr>
+                            <td>Meta $29B 融資交易</td>
+                            <td>Pimco $26B + Blue Owl $3B</td>
+                            <td><span class="trend-indicator trend-up">✓ 市場最大AI基建融資</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-08</td>
+                        </tr>
+                        <tr>
+                            <td>Databricks 融資</td>
+                            <td>$50億</td>
+                            <td>Blackstone/Apollo/Blue Owl <span class="trend-indicator trend-up">✓ 積極配置</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2025-01</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">7️⃣ 電力供應瓶頸 ⚠️</td>
+                        </tr>
+                        <tr>
+                            <td>預測電力短缺</td>
+                            <td>45GW (by 2028)</td>
+                            <td><span class="trend-indicator trend-down">🚨 Morgan Stanley警告</span></td>
+                            <td><span class="risk-badge risk-red">🔴 紅色</span></td>
+                            <td>2025-10</td>
+                        </tr>
+                        <tr>
+                            <td>數據中心周邊電價</td>
+                            <td>最高 +267%</td>
+                            <td><span class="trend-indicator trend-down">🚨 區域性暴漲</span></td>
+                            <td><span class="risk-badge risk-red">🔴 紅色</span></td>
+                            <td>2025</td>
+                        </tr>
+                        <tr>
+                            <td>數據中心電力占比</td>
+                            <td>4.4% → 6.7-12% (2028)</td>
+                            <td><span class="trend-indicator trend-down">🚨 快速增長</span></td>
+                            <td><span class="risk-badge risk-red">🔴 紅色</span></td>
+                            <td>2025</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">8️⃣ Nvidia供應鏈 ⚠️</td>
+                        </tr>
+                        <tr>
+                            <td>GB200 出貨預測</td>
+                            <td>25,000-35,000 機架</td>
+                            <td>原預測 50,000-80,000 <span class="trend-indicator trend-down">🚨 下修50%+</span></td>
+                            <td><span class="risk-badge risk-red">🔴 紅色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+                        <tr>
+                            <td>GB200 量產時程</td>
+                            <td>Q2-Q3 2025</td>
+                            <td><span class="trend-indicator trend-down">🚨 多次延遲</span></td>
+                            <td><span class="risk-badge risk-red">🔴 紅色</span></td>
+                            <td>2025-11</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">9️⃣ 科技巨頭Capex指引</td>
+                        </tr>
+                        <tr>
+                            <td>四巨頭合計</td>
+                            <td>$380B+</td>
+                            <td><span class="trend-indicator trend-up">↑ 全面上調指引</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>Q3 2025</td>
+                        </tr>
+                        <tr>
+                            <td>Microsoft FY26 Capex</td>
+                            <td>$140B</td>
+                            <td>YoY +58% <span class="trend-indicator trend-up">↑ 加速成長</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>Q3 2025</td>
+                        </tr>
+                        <tr>
+                            <td>Google/Alphabet Capex</td>
+                            <td>$91-93B</td>
+                            <td><span class="trend-indicator trend-up">↑ 上調$6-8B</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>Q3 2025</td>
+                        </tr>
+                        <tr>
+                            <td>Meta Capex</td>
+                            <td>$70-72B</td>
+                            <td><span class="trend-indicator trend-up">↑ 上調$4-6B</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>Q3 2025</td>
+                        </tr>
+                        <tr>
+                            <td>Amazon Capex</td>
+                            <td>$125B+ (2026更高)</td>
+                            <td>YoY +83% <span class="trend-indicator trend-up">↑ 大幅增長</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>Q3 2025</td>
+                        </tr>
+
+                        <tr class="category-header">
+                            <td colspan="5">🔟 機構投資人情緒</td>
+                        </tr>
+                        <tr>
+                            <td>CalPERS 私募債配置</td>
+                            <td>目標 8% (from 5%)</td>
+                            <td><span class="trend-indicator trend-up">↑ 積極增配</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2024-03</td>
+                        </tr>
+                        <tr>
+                            <td>中東主權基金</td>
+                            <td>持續加碼</td>
+                            <td>Mubadala $1B+ <span class="trend-indicator trend-up">↑ 積極配置</span></td>
+                            <td><span class="risk-badge risk-green">🟢 綠色</span></td>
+                            <td>2024-2025</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">💡 投資建議與行動項目</h2>
+                <div class="notes">
+                    <h4>關鍵監控事項：</h4>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>✅ 每日追蹤 CoreWeave (CRWV) 和 Nebius (NBIS) 股價波動</li>
+                        <li>✅ 每週監控 H100/B200 GPU租賃價格走勢，警戒單月>10%跌幅</li>
+                        <li>✅ 關注電力供應相關新聞，特別是數據中心延期或電價異常</li>
+                        <li>✅ 追蹤大模型廠商Q4營收公告，評估成長是否維持</li>
+                        <li>✅ 監控私募信貸市場流動性與估值變化</li>
+                        <li>✅ 觀察Nvidia GB200實際出貨時程與數量</li>
+                        <li>✅ 追蹤科技巨頭財報電話會議中的Capex指引調整</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="sources">
+                <h3>📚 數據來源</h3>
+                <ul>
+                    <li><strong>股價數據：</strong> <a href="https://finance.yahoo.com" class="data-source-link" target="_blank">Yahoo Finance</a>, 公司投資者關係網站</li>
+                    <li><strong>營收數據：</strong> Reuters, TechCrunch, CNBC, Bloomberg 媒體報導</li>
+                    <li><strong>GPU定價：</strong> 雲端服務商公開報價, Cast AI, TrendForce</li>
+                    <li><strong>Capex指引：</strong> 公司Q3 2025財報電話會議</li>
+                    <li><strong>私募市場：</strong> <a href="https://9fin.com" class="data-source-link" target="_blank">9fin</a>, S&P Global Ratings, Bloomberg</li>
+                    <li><strong>電力數據：</strong> IEA報告, Morgan Stanley研究, CNBC分析</li>
+                    <li><strong>供應鏈：</strong> TrendForce, Ming-Chi Kuo分析, 半導體產業報告</li>
+                </ul>
+
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #dee2e6;">
+                    <strong>更新頻率：</strong>
+                    <ul style="margin-top: 8px;">
+                        <li>上市公司股價：每日</li>
+                        <li>營收數據：季度/不定期(基於媒體報導)</li>
+                        <li>GPU定價：週度</li>
+                        <li>Capex指引：季度</li>
+                        <li>私募交易：不定期(基於交易完成)</li>
+                        <li>電力數據：季度/年度</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>AI Infrastructure Investment Risk Monitor Dashboard</p>
+            <p style="margin-top: 8px; font-size: 0.85em; opacity: 0.8;">本監控工具僅供參考，不構成投資建議。請自行進行盡職調查。</p>
+            <p style="margin-top: 8px; font-size: 0.85em;">Created with Claude Code | Last Updated: <span id="footer-time">2025-11-19</span></p>
+        </div>
+    </div>
+
+    <script>
+        function updateTimestamp() {
+            const now = new Date();
+            const options = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            const timeString = now.toLocaleDateString('zh-TW', options);
+            document.getElementById('update-time').textContent = timeString;
+            document.getElementById('footer-time').textContent = now.toISOString().split('T')[0];
+
+            // 添加動畫效果
+            const btn = document.querySelector('.refresh-btn');
+            btn.style.transform = 'rotate(360deg)';
+            setTimeout(() => {
+                btn.style.transform = 'rotate(0deg)';
+            }, 600);
+
+            // 顯示刷新提示
+            alert('✅ 時間戳已更新！\n\n請訪問各數據源網站獲取最新數據：\n- Yahoo Finance: 股價數據\n- TechCrunch/CNBC: 營收新聞\n- 雲端服務商: GPU定價\n- 公司投資者網站: 財報數據');
+        }
+
+        // 頁面載入時設置當前時間
+        window.onload = function() {
+            updateTimestamp();
+
+            // 添加表格行點擊效果
+            const rows = document.querySelectorAll('.risk-table tbody tr:not(.category-header)');
+            rows.forEach(row => {
+                row.addEventListener('click', function() {
+                    this.style.backgroundColor = '#e3f2fd';
+                    setTimeout(() => {
+                        this.style.backgroundColor = '';
+                    }, 300);
+                });
+            });
+        };
+
+        // 自動保存到localStorage (可用於記錄查看歷史)
+        function saveViewHistory() {
+            const history = JSON.parse(localStorage.getItem('viewHistory') || '[]');
+            history.push({
+                timestamp: new Date().toISOString(),
+                page: 'AI Infrastructure Risk Monitor'
+            });
+            localStorage.setItem('viewHistory', JSON.stringify(history.slice(-30))); // 保留最近30次
+        }
+
+        saveViewHistory();
+    </script>
+</body>
+</html>
